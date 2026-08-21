@@ -1,0 +1,504 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Manage Students</title>
+
+    <link rel="stylesheet" href="style.css">
+
+    <style>
+
+        .import-box {
+            margin: 20px 0;
+            padding: 20px;
+            border-radius: 10px;
+            background: #f5f5f5;
+            text-align: center;
+        }
+
+        #importBtn {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        #importBtn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .message {
+            margin-top: 15px;
+            font-weight: bold;
+        }
+
+        .student-count {
+            font-size: 20px;
+            font-weight: bold;
+            margin: 15px 0;
+        }
+
+    </style>
+
+</head>
+
+
+<body>
+
+
+<nav class="navbar">
+
+    <h2>Student Attendance System</h2>
+
+    <a href="dashboard.html" class="btn">
+        Dashboard
+    </a>
+
+</nav>
+
+
+<div class="container">
+
+
+    <div class="card">
+
+        <h1>Student Management</h1>
+
+
+        <div class="student-count">
+
+            Total Students:
+            <span id="totalStudents">0</span>
+
+        </div>
+
+
+        <div class="import-box">
+
+            <h3>Import Student List</h3>
+
+            <p>
+                Add all students to Firebase at once.
+            </p>
+
+            <button
+                type="button"
+                id="importBtn"
+            >
+                Add All Students
+            </button>
+
+            <p id="message"></p>
+
+        </div>
+
+    </div>
+
+
+
+    <div class="card">
+
+        <h2>Student List</h2>
+
+
+        <table>
+
+            <thead>
+
+                <tr>
+
+                    <th>Sr. No.</th>
+
+                    <th>Roll No.</th>
+
+                    <th>Student Name</th>
+
+                </tr>
+
+            </thead>
+
+
+            <tbody id="studentList">
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+
+</div>
+
+
+
+<script type="module">
+
+
+/* ============================
+   FIREBASE
+============================ */
+
+import { db } from "./firebase.js";
+
+
+import {
+
+    collection,
+
+    getDocs,
+
+    doc,
+
+    writeBatch
+
+} from "https://www.gstatic.com/firebasejs/12.17.1/firebase-firestore.js";
+
+
+
+/* ============================
+   ELEMENTS
+============================ */
+
+const importBtn =
+    document.getElementById("importBtn");
+
+
+const message =
+    document.getElementById("message");
+
+
+const studentList =
+    document.getElementById("studentList");
+
+
+const totalStudents =
+    document.getElementById("totalStudents");
+
+
+
+/* ============================
+   STUDENT LIST
+   Roll No. 6701 - 6836
+============================ */
+
+const students = [
+
+    ["ADAGALE RUTURAJ DATTATRAY", "6701"],
+    ["ADAPURE RIDDHI SACHIN", "6702"],
+    ["BANSODE ASHWINI BIRUDEV", "6703"],
+    ["BANSODE GANESH SURESH", "6704"],
+    ["BHARADE ROHIT BABAN", "6705"],
+    ["BHAYGUDE HARSHAD PANDURANG", "6706"],
+    ["BHINGARE PAYAL BABURAO", "6707"],
+    ["BHINGARE RANJIT DATTATRAY", "6708"],
+    ["BHINGARE ROHAN ANIL", "6709"],
+    ["BHINGARE RUTUJA GANESH", "6710"],
+
+    ["BHOSALE NAMRATA MADHUKAR", "6711"],
+    ["BHUSANAR SAMADHAN BAPU", "6712"],
+    ["BHUTADE RAVIRAJ ASHOK", "6713"],
+    ["BINAGE PRASAD SIDDHESHWAR", "6714"],
+    ["BODARE ISHA DHANAJI", "6715"],
+    ["CHATE SHREYA SHARADCHANDRA", "6716"],
+    ["CHAUDHARI DURGESH ARAVIND", "6717"],
+    ["CHAVAN PRIYANKA RAJESH", "6718"],
+    ["CHAVAN SAKSHI VILAS", "6719"],
+    ["CHILGONDA ANKITA SANDIP", "6720"],
+
+    ["DAGADE YASHASVI BHASKAR", "6721"],
+    ["DESHMUKH ANKITA KISHOR", "6722"],
+    ["DEVALE ROSHANI IQBAL", "6723"],
+    ["DHAVANE UTKARSHA UMESH", "6724"],
+    ["DHERE SMITA SADASHIV", "6725"],
+    ["DHUMAL SHRAVANI SHAHAJI", "6726"],
+    ["DUBAL ASMITA MANOJKUMAR", "6727"],
+    ["DUBE AISHWARYA SANTOSH", "6728"],
+    ["GADE SHREYA KANTILAL", "6729"],
+    ["GADHAVE KETAKI KERAPPA", "6730"],
+
+    ["GAIKWAD SAKSHI RAHUL", "6731"],
+    ["GAIKWAD SHREYA ANIL", "6732"],
+    ["GAIKWAD SMITA SAMBHAJI", "6733"],
+    ["GAIKWAD SUMIT SANTOSH", "6734"],
+    ["GAJARE SAMRUDDHI SANTOSH", "6735"],
+    ["GALFADE ANISHKA BAPU", "6736"],
+    ["GAVALI SANDHYA BAJIRAV", "6737"],
+    ["GAVALI TEJASWINI SAMBHAJI", "6738"],
+    ["GHAYAL SHIVAM SURESH", "6739"],
+    ["GHODAKE SHAMBHU BAPU", "6740"],
+
+    ["GHONGADE SANIKA SANTOSH", "6741"],
+    ["GODASE ASHWINI BALASAHEB", "6742"],
+    ["GORE YOGITA NAVANATH", "6743"],
+    ["GUND MAYUR MAHADEV", "6744"],
+    ["INAMDAR SALONI SATISH", "6745"],
+    ["JADHAV HARSHALI GOKUL", "6746"],
+    ["JADHAV JAYSHRI ANANDRAO", "6747"],
+    ["JADHAV PAYAL UTTAM", "6748"],
+    ["JADHAV PREM NAGESH", "6749"],
+    ["JADHAV SAMARTH SATYAVAN", "6750"],
+
+    ["JADHAV SHRDDHA BAPU", "6751"],
+    ["JAGTAP SANGRAM RAGHUNATH", "6752"],
+    ["JAWALE SANSKRUTI SAMADHAN", "6753"],
+    ["KADAM AVADHUT SUBHASH", "6754"],
+    ["KADAM PRAYAGA PUNYAVAN", "6755"],
+    ["KADLASKAR BHUMIKA SANTOSH", "6756"],
+    ["KAMBALE ADITYA UDDHAV", "6757"],
+    ["KAMBLE SAMYAK SANTOSH", "6758"],
+    ["KAMBLE VAISHNAVI GOPICHAND", "6759"],
+    ["KAPASE SHUBHAM NANDAKUMAR", "6760"],
+
+    ["KARAPE SAKSHI SAMBHAJI", "6761"],
+    ["KASHID KRUSHNA SHEKHAR", "6762"],
+    ["KATKAR RADHIKA SANTOSH", "6763"],
+    ["KAULAGE AKANKSHA ANIL", "6764"],
+    ["KAULAGE SNEHAL SIDDHESHWAR", "6765"],
+    ["KHANDEKAR ARATI PRITAM", "6766"],
+    ["KHULE DNYANESHWAR RAMESH", "6767"],
+    ["KHURD SANIKA TRIMBAK", "6768"],
+    ["KORAKE PRARTHANA SUNIL", "6769"],
+    ["KORAKE PRATIK GORAKH", "6770"],
+
+    ["KORAKE SUPRIYA SANTOSH", "6771"],
+    ["KORAKE SURAJ SANJAY", "6772"],
+    ["KORE PRACHI PADMKUMAR", "6773"],
+    ["KSHIRSAGAR APEKSHA RAJKUMAR", "6774"],
+    ["KSHIRSAGAR GAURI SANJAY", "6775"],
+    ["LOKHANDE PRATIKSHA BALASAHEB", "6776"],
+    ["LOKHANDE SHITAL YUJRAJ", "6777"],
+    ["MADANE PRITI SAMBHAJI", "6778"],
+    ["MAHARNAVAR MAYURI SATISH", "6779"],
+    ["MAKHAR SANIKA CHANDRASHEKHAR", "6780"],
+
+    ["MALAGE ROHINI VITTHAL", "6781"],
+    ["MALI ABHISHEK NAMDEV", "6782"],
+    ["MALI BHUMIKA RAMAKANT", "6783"],
+    ["MANE SANDHYA CHANDRAKANT", "6784"],
+    ["METKARI VAISHNAVI KANTILAL", "6785"],
+    ["MHAMANE PRANALI MALLIKARJUN", "6786"],
+    ["MISAL SONALI NAGESH", "6787"],
+    ["MUJAWAR SUHANA ALTAB", "6788"],
+    ["MULE PRERANA NITIN", "6789"],
+    ["MULE SAMRUDHI RAJARAM", "6790"],
+
+    ["NAGANE ANKITA BAJARANG", "6791"],
+    ["NAGANE GANESH UMAJI", "6792"],
+    ["NAGANE SMITA VASANT", "6793"],
+    ["NAGTILAK ADITYA NAVNATH", "6794"],
+    ["NAIKNAVARE AVINASH SANJAY", "6795"],
+    ["PATIL PRAJWAL DARRABA", "6796"],
+    ["PATOLE SUMIT SANTOSH", "6797"],
+    ["PAWAR SAKSHI BALASAHEB", "6798"],
+    ["PAWAR SAKSHI TANAJI", "6799"],
+    ["PAWAR SHARAD SIDDHESHWAR", "6800"],
+
+    ["PAWAR VAISHNAVI DATTATRAY", "6801"],
+    ["PHALAKE OM SAMADHAN", "6802"],
+    ["PIRJADE SUHANA AKIL", "6803"],
+    ["RONGE SAKSHI SANJAY", "6804"],
+    ["SALUNKHE KARAN MOHAN", "6805"],
+    ["SALUNKHE ONKAR PRAKASH", "6806"],
+    ["SALUNKHE VISHWAS GORAKH", "6807"],
+    ["SARIK AISHWARYA NARAYAN", "6808"],
+    ["SAWANT KOMAL VILAS", "6809"],
+    ["SAWANT RAJNANDINI BAPURAV", "6810"],
+
+    ["SAWANT ROHAN DHANANJAY", "6811"],
+    ["SHEDJALE APURVA ANANT", "6812"],
+    ["SHINDE PRITI NAGNATH", "6813"],
+    ["SHINDE ROHAN RAMHARI", "6814"],
+    ["SHINDE SANGRAMSINH DEVIDAS", "6815"],
+    ["SHINDE SANIKA VILAS", "6816"],
+    ["SHINDE VISHAL BHARAT", "6817"],
+    ["SHIRAL RUSHIKESH BALASAHEB", "6818"],
+    ["SHIRASKAR DNYANESHWARI KISHOR", "6819"],
+    ["SOLANKAR ROHAN SIDDHESHWAR", "6820"],
+
+    ["SURVASE AISHWARYA DATTATRAY", "6821"],
+    ["SURVE MADHURI BANDU", "6822"],
+    ["SURVE SHRAVANI BALASAHEB", "6823"],
+    ["TANMOR PRANAVI DATTATRAY", "6824"],
+    ["TATE PALLAVI ARJUN", "6825"],
+    ["TATHE DNYANESHWARI AMOL", "6826"],
+    ["TATHE ISHWARI VITTHAL", "6827"],
+    ["TAVATE LAXMI DILIP", "6828"],
+    ["THORAT AVIRAJ SWADHIN", "6829"],
+    ["TONAPE RAHUL SIDDHESHWAR", "6830"],
+
+    ["VASEKAR PAYAL DHANAJI", "6831"],
+    ["VAYADANDE ANJALI RAJENDRA", "6832"],
+    ["VEDPATHAK SHIVANI DATTATRAY", "6833"],
+    ["VYAVAHARE VAISHNAVI TATYASAHEB", "6834"],
+    ["YADAV MAULI PRATAP", "6835"],
+    ["ZINJURTE SWARUPA SHRIMANT", "6836"]
+
+];
+
+
+
+/* ============================
+   DISPLAY STUDENTS
+============================ */
+
+function displayStudents() {
+
+    studentList.innerHTML = "";
+
+    students.forEach((student, index) => {
+
+        const row =
+            document.createElement("tr");
+
+        row.innerHTML = `
+
+            <td>
+                ${index + 1}
+            </td>
+
+            <td>
+                ${student[1]}
+            </td>
+
+            <td>
+                ${student[0]}
+            </td>
+
+        `;
+
+        studentList.appendChild(row);
+
+    });
+
+    totalStudents.textContent =
+        students.length;
+
+}
+
+
+
+/* ============================
+   FAST IMPORT
+============================ */
+
+importBtn.addEventListener(
+    "click",
+    async () => {
+
+        importBtn.disabled = true;
+
+        importBtn.textContent =
+            "Adding Students...";
+
+        message.textContent =
+            "Please wait...";
+
+
+        try {
+
+            /*
+                Firestore batch limit = 500 writes.
+
+                Total students = 136.
+
+                Therefore one batch is enough.
+            */
+
+            const batch =
+                writeBatch(db);
+
+
+            students.forEach(student => {
+
+                const name =
+                    student[0];
+
+                const rollNo =
+                    student[1];
+
+
+                const studentRef =
+                    doc(
+                        db,
+                        "students",
+                        rollNo
+                    );
+
+
+                batch.set(
+                    studentRef,
+                    {
+                        name: name,
+                        rollNo: rollNo
+                    }
+                );
+
+            });
+
+
+            /*
+                SAVE ALL STUDENTS
+                TO FIRESTORE AT ONCE
+            */
+
+            await batch.commit();
+
+
+            message.textContent =
+                "All 136 students added successfully!";
+
+
+            importBtn.textContent =
+                "Students Added ✓";
+
+
+            importBtn.disabled = true;
+
+
+        }
+
+        catch (error) {
+
+            console.error(error);
+
+
+            message.textContent =
+                "Error adding students: "
+                +
+                error.message;
+
+
+            importBtn.disabled =
+                false;
+
+
+            importBtn.textContent =
+                "Try Again";
+
+        }
+
+    }
+);
+
+
+
+/* ============================
+   INITIAL DISPLAY
+============================ */
+
+displayStudents();
+
+</script>
+
+
+</body>
+
+</html>
+```

@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Attendance Report</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+<nav class="navbar">
+    <h2>Student Attendance System</h2>
+    <a href="dashboard.html" class="btn">Dashboard</a>
+</nav>
+
+<div class="container">
+
+    <div class="card">
+        <h1>Monthly Attendance Report</h1>
+
+        <label>Select Month</label>
+        <input type="month" id="month">
+
+        <button id="reportBtn">Generate Report</button>
+
+        <p id="message" class="message"></p>
+    </div>
+
+    <div class="card">
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Roll No</th>
+                    <th>Student Name</th>
+                    <th>Present</th>
+                    <th>Absent</th>
+                    <th>Total</th>
+                    <th>Percentage</th>
+                </tr>
+            </thead>
+
+            <tbody id="reportList"></tbody>
+        </table>
+
+    </div>
+
+</div>
+
+<script type="module">
+
+import { db } from "./firebase.js";
+
+import {
+    collection,
+    getDocs
+} from "https://www.gstatic.com/firebasejs/12.17.1/firebase-firestore.js";
+
+
+const monthInput = document.getElementById("month");
+const reportList = document.getElementById("reportList");
+const message = document.getElementById("message");
+
+
+// Current month
+const currentDate = new Date();
+
+const currentMonth =
+    currentDate.getFullYear() +
+    "-" +
+    String(currentDate.getMonth() + 1).padStart(2, "0");
+
+monthInput.value = currentMonth;
+
+
+// Generate report
+document.getElementById("reportBtn").addEventListener("click", async () => {
+
+    const selectedMonth = monthInput.value;
+
+    if (!selectedMonth) {
+        message.innerText = "Please select a month.";
+        return;
+    }
+
+    reportList.innerHTML = "";
+
+    try {
+
+        // Get students
+        const studentSnapshot =
+            await getDocs(collection(db, "students"));
+
+        // Get attendance
+        const attendanceSnapshot =
+            await getDocs(collection(db, "attendance"));
+
+
+        const attendanceData = [];
+
+        attendanceSnapshot.forEach((doc) => {
+
+            const data = doc.data();
+
+            if (data.date && data.date.startsWith(selectedMonth)) {
+                attendanceData.push(data);
+            }
+
+        });
+
+
+        if (studentSnapshot.empty) {
+
+            message.innerText =
+                "No students found. Please add students first.";
+
+            return;
+        }
+
+
+        studentSnapshot.forEach((studentDoc) => {
+
+            const student = studentDoc.data();
+
+            let present = 0;
+            let absent = 0;
+
+
+            attendanceData.forEach((attendance) => {
+
+                if (attendance.studentId === studentDoc.id) {
+
+                    if (attendance.status === "Present") {
+                        present++;
+                    }
+
+                    if (attendance.status === "Absent") {
+                        absent++;
+                    }
+
+                }
+
+            });
+
+
+            const total = present + absent;
+
+            let percentage = 0;
+
+            if (total > 0) {
+                percentage =
+                    ((present / total) * 100).toFixed(2);
+            }
+
+
+            const row = document.createElement("tr");
+
+            row.innerHTML = `
+                <td>${student.rollNo}</td>
+
+                <td>${student.name}</td>
+
+                <td class="present">
+                    ${present}
+                </td>
+
+                <td class="absent">
+                    ${absent}
+                </td>
+
+                <td>
+                    ${total}
+                </td>
+
+                <td>
+                    ${percentage}%
+                </td>
+            `;
+
+            reportList.appendChild(row);
+
+        });
+
+
+        message.innerText =
+            "Monthly report generated successfully!";
+
+    } catch (error) {
+
+        console.error(error);
+
+        message.innerText =
+            "Error generating report.";
+
+    }
+
+});
+
+</script>
+
+</body>
+</html>
